@@ -1,0 +1,1249 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bebek Giydirme Oyunu</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: linear-gradient(135deg, #fff1f5 0%, #f5f3ff 50%, #ecfeff 100%);
+      min-height: 100vh;
+      margin: 0;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .doll-pop {
+      animation: dollPop 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes dollPop {
+      0% { transform: scale(0.96); }
+      55% { transform: scale(1.03); }
+      100% { transform: scale(1); }
+    }
+
+    .sparkle-float {
+      animation: floatSparkle 3s ease-in-out infinite;
+    }
+
+    @keyframes floatSparkle {
+      0%, 100% { transform: translateY(0px) opacity(0.85); }
+      50% { transform: translateY(-6px) opacity(1); }
+    }
+
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(244, 114, 182, 0.08);
+      border-radius: 999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(244, 114, 182, 0.35);
+      border-radius: 999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(244, 114, 182, 0.55);
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased">
+  <div class="max-w-6xl mx-auto px-3 sm:px-6 py-3 sm:py-5 flex flex-col min-h-screen">
+    <!-- Üst Başlık & Kontroller -->
+    <header class="flex flex-wrap items-center justify-between gap-3 bg-white/85 backdrop-blur-md border border-pink-100 rounded-2xl px-4 py-3 shadow-sm mb-4">
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-pink-400 to-purple-500 flex items-center justify-center text-white text-xl shadow-sm">
+          🎀
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-extrabold bg-gradient-to-r from-pink-600 to-purple-600 bg-clip-text text-transparent leading-tight">
+            Bebek Giydirme Stüdyosu
+          </h1>
+          <p class="text-xs text-slate-500 hidden sm:block">Kendi tarzını oluştur, renkleri seç ve kombinini kaydet!</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <button id="btn-sound" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition active:scale-95" title="Sesi Aç/Kapat">
+          <span id="sound-icon">🔊</span>
+          <span class="hidden sm:inline" id="sound-label">Ses Açık</span>
+        </button>
+        <button id="btn-random" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-gradient-to-r from-amber-400 to-orange-400 hover:from-amber-500 hover:to-orange-500 text-white shadow-sm transition active:scale-95">
+          <span>✨</span>
+          <span>Rastgele</span>
+        </button>
+        <button id="btn-reset" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 transition active:scale-95">
+          <span>🔄</span>
+          <span>Sıfırla</span>
+        </button>
+        <button id="btn-save-look" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-gradient-to-r from-pink-500 to-purple-500 hover:from-pink-600 hover:to-purple-600 text-white shadow-sm transition active:scale-95">
+          <span>📸</span>
+          <span>Kombini Kaydet</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Ana İçerik: Sahne + Dolap -->
+    <main class="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1 items-start">
+      <!-- Sol: Bebek Sahnesi -->
+      <section class="lg:col-span-5 flex flex-col gap-3">
+        <div id="stage-card" class="relative rounded-3xl overflow-hidden shadow-md border-2 border-white bg-white aspect-[320/440] max-h-[540px] w-full mx-auto flex items-center justify-center">
+          <svg id="doll-svg" viewBox="0 0 320 440" preserveAspectRatio="xMidYMid slice" class="w-full h-full max-w-full" xmlns="http://www.w3.org/2000/svg">
+            <!-- Arka Plan Katmanı -->
+            <g id="layer-bg"></g>
+            <!-- Kanat / Arka Aksesuar Katmanı -->
+            <g id="layer-back-acc"></g>
+            <!-- Saç Arka Katmanı -->
+            <g id="layer-hair-back"></g>
+            <!-- Bebek Vücut Katmanı -->
+            <g id="layer-body"></g>
+            <!-- Yüz Katmanı -->
+            <g id="layer-face"></g>
+            <!-- Çorap Katmanı -->
+            <g id="layer-socks"></g>
+            <!-- Alt Giyim Katmanı -->
+            <g id="layer-bottom"></g>
+            <!-- Üst Giyim Katmanı -->
+            <g id="layer-top"></g>
+            <!-- Elbise Katmanı -->
+            <g id="layer-dress"></g>
+            <!-- Ayakkabı Katmanı -->
+            <g id="layer-shoes"></g>
+            <!-- Saç Ön Katmanı -->
+            <g id="layer-hair-front"></g>
+            <!-- Ön Aksesuarlar (Gözlük, Taç, Çanta) -->
+            <g id="layer-front-acc"></g>
+          </svg>
+
+          <!-- Sağ Alt İndir Butonu -->
+          <button id="btn-download" type="button" class="absolute bottom-3 right-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-white/90 hover:bg-white text-slate-700 shadow-md backdrop-blur border border-pink-100 transition active:scale-95" title="PNG olarak indir">
+            <span>⬇️</span>
+            <span>İndir</span>
+          </button>
+
+          <!-- Sol Alt Kombin Puanı / Tarz Etiketi -->
+          <div id="style-badge" class="absolute bottom-3 left-3 px-3 py-1.5 rounded-full text-xs font-bold bg-white/90 text-pink-600 shadow-sm backdrop-blur border border-pink-100">
+            🌸 Tatlı Günlük
+          </div>
+        </div>
+
+        <!-- Kaydedilen Kombinler Şeridi -->
+        <div class="bg-white/85 backdrop-blur-md border border-pink-100 rounded-2xl p-3 shadow-sm">
+          <div class="flex items-center justify-between mb-2">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">
+              💖 Kaydedilen Kombinler (<span id="saved-count">0</span>)
+            </h2>
+            <span class="text-[11px] text-slate-400">Yüklemek için tıkla</span>
+          </div>
+          <div id="saved-looks-list" class="flex gap-2 overflow-x-auto custom-scroll pb-1 min-h-[52px] items-center">
+            <p class="text-xs text-slate-400 italic px-1">Henüz kombin kaydetmedin. "Kombini Kaydet" butonuna bas!</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Sağ: Gardırop & Özelleştirme -->
+      <section class="lg:col-span-7 bg-white/90 backdrop-blur-md border border-pink-100 rounded-3xl shadow-md p-3 sm:p-5 flex flex-col gap-4">
+        <!-- Kategori Sekmeleri -->
+        <div id="category-tabs" class="flex flex-wrap gap-1.5 pb-1" role="tablist"></div>
+
+        <!-- Renk Seçici Çubuğu (Seçili kategoriye göre görünür) -->
+        <div id="color-bar" class="hidden bg-pink-50/70 border border-pink-100 rounded-2xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+          <span id="color-bar-label" class="text-xs font-bold text-pink-700">Renk Seç:</span>
+          <div id="color-swatches" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <!-- Eşya Izgarası -->
+        <div id="items-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 max-h-[420px] overflow-y-auto custom-scroll pr-1"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Bildirim Toast -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 translate-y-3">
+    <div id="toast-msg" class="bg-slate-900/90 text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-full shadow-lg backdrop-blur">
+      Kaydedildi!
+    </div>
+  </div>
+
+  <script>
+    // --- Ses Sentezleyici (Web Audio API) ---
+    const SoundFX = (() => {
+      let ctx = null;
+      let muted = false;
+
+      function ensureCtx() {
+        if (muted) return null;
+        if (!ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) ctx = new AudioCtx();
+        }
+        if (ctx && ctx.state === 'suspended') {
+          ctx.resume().catch(() => {});
+        }
+        return ctx;
+      }
+
+      function playTone(freq, duration = 0.09, type = 'sine', vol = 0.12, delay = 0) {
+        const c = ensureCtx();
+        if (!c) return;
+        const now = c.currentTime + delay;
+        const osc = c.createOscillator();
+        const gain = c.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(c.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+      }
+
+      return {
+        toggleMute() {
+          muted = !muted;
+          return muted;
+        },
+        isMuted: () => muted,
+        pop() {
+          playTone(520, 0.08, 'sine', 0.12);
+          playTone(740, 0.08, 'sine', 0.08, 0.03);
+        },
+        sparkle() {
+          [523, 659, 784, 1046].forEach((f, i) => playTone(f, 0.12, 'triangle', 0.09, i * 0.05));
+        },
+        camera() {
+          playTone(900, 0.05, 'square', 0.05);
+          playTone(1200, 0.09, 'sine', 0.1, 0.04);
+        },
+        reset() {
+          playTone(440, 0.09, 'sine', 0.1);
+          playTone(330, 0.11, 'sine', 0.09, 0.05);
+        }
+      };
+    })();
+
+    // --- Renk Paletleri ---
+    const PALETTES = {
+      skin: [
+        { name: 'Açık Şeftali', hex: '#fde0cc', shadow: '#f2c1a0' },
+        { name: 'Buğday', hex: '#f5cfa8', shadow: '#dfae7f' },
+        { name: 'Altın Bronz', hex: '#d89b6e', shadow: '#ba7c50' },
+        { name: 'Kahverengi', hex: '#9e6644', shadow: '#7d4c2f' },
+        { name: 'Koyu Çikolata', hex: '#6c422c', shadow: '#4f2e1d' }
+      ],
+      hair: [
+        { name: 'Siyah', hex: '#26232c', shadow: '#141218' },
+        { name: 'Kestane', hex: '#6b3e2e', shadow: '#4b281c' },
+        { name: 'Bal Sarısı', hex: '#e8b954', shadow: '#c99632' },
+        { name: 'Kızıl', hex: '#c8523b', shadow: '#9c3825' },
+        { name: 'Pamuk Şeker Pembe', hex: '#f472b6', shadow: '#db2777' },
+        { name: 'Lavanta Mor', hex: '#a78bfa', shadow: '#7c3aed' },
+        { name: 'Buz Mavi', hex: '#60a5fa', shadow: '#2563eb' }
+      ],
+      eye: [
+        { name: 'Kahve', hex: '#5c3a21' },
+        { name: 'Mavi', hex: '#2563eb' },
+        { name: 'Yeşil', hex: '#16a34a' },
+        { name: 'Ela', hex: '#9a7b2c' },
+        { name: 'Menekşe', hex: '#7c3aed' }
+      ],
+      outfit: [
+        { name: 'Çilek Pembe', hex: '#f472b6', dark: '#db2777', light: '#fbcfe8' },
+        { name: 'Gökyüzü Mavi', hex: '#60a5fa', dark: '#2563eb', light: '#bfdbfe' },
+        { name: 'Lavanta', hex: '#a78bfa', dark: '#7c3aed', light: '#ddd6fe' },
+        { name: 'Nane Yeşili', hex: '#34d399', dark: '#059669', light: '#a7f3d0' },
+        { name: 'Güneş Sarısı', hex: '#fbbf24', dark: '#d97706', light: '#fde68a' },
+        { name: 'Mercan Kırmızı', hex: '#fb7185', dark: '#e11d48', light: '#fecdd3' },
+        { name: 'Krem Beyaz', hex: '#f8fafc', dark: '#cbd5e1', light: '#ffffff' },
+        { name: 'Gece Siyahı', hex: '#334155', dark: '#0f172a', light: '#64748b' }
+      ]
+    };
+
+    // --- Gardırop & Özelleştirme Verileri ---
+    const CATEGORIES = [
+      { id: 'hair', label: 'Saç', icon: '💇‍♀️', colorType: 'hair' },
+      { id: 'dress', label: 'Elbise', icon: '👗', colorType: 'outfit' },
+      { id: 'top', label: 'Üst', icon: '👚', colorType: 'outfit' },
+      { id: 'bottom', label: 'Alt', icon: '👖', colorType: 'outfit' },
+      { id: 'shoes', label: 'Ayakkabı', icon: '👟', colorType: 'outfit' },
+      { id: 'socks', label: 'Çorap', icon: '🧦', colorType: 'outfit' },
+      { id: 'acc', label: 'Aksesuar', icon: '👑', colorType: 'outfit' },
+      { id: 'face', label: 'Yüz & Ten', icon: '😊', colorType: 'skin' },
+      { id: 'bg', label: 'Sahne', icon: '🌈', colorType: null }
+    ];
+
+    const ITEMS = {
+      hair: [
+        { id: 'hair_ponytail', name: 'At Kuyruğu' },
+        { id: 'hair_buns', name: 'İkili Topuz' },
+        { id: 'hair_long', name: 'Uzun Dalgalı' },
+        { id: 'hair_bob', name: 'Küt Kesim' },
+        { id: 'hair_braids', name: 'Örgülü' },
+        { id: 'hair_curly', name: 'Kıvırcık' }
+      ],
+      dress: [
+        { id: 'none', name: 'Elbise Yok' },
+        { id: 'dress_princess', name: 'Prenses Tütü' },
+        { id: 'dress_overalls', name: 'Salopet Elbise' },
+        { id: 'dress_collar', name: 'Yakalı Elbise' },
+        { id: 'dress_star', name: 'Yıldızlı Elbise' }
+      ],
+      top: [
+        { id: 'none', name: 'Üst Yok' },
+        { id: 'top_tshirt', name: 'Kalpli Tişört' },
+        { id: 'top_hoodie', name: 'Kapüşonlu' },
+        { id: 'top_sweater', name: 'Örgü Kazak' },
+        { id: 'top_blouse', name: 'Fırfırlı Bluz' }
+      ],
+      bottom: [
+        { id: 'none', name: 'Alt Yok' },
+        { id: 'bottom_skirt', name: 'Pileli Etek' },
+        { id: 'bottom_jeans', name: 'Kot Pantolon' },
+        { id: 'bottom_shorts', name: 'Şort' },
+        { id: 'bottom_tutu', name: 'Tül Etek' }
+      ],
+      shoes: [
+        { id: 'none', name: 'Yalınayak' },
+        { id: 'shoes_maryjane', name: 'Babet' },
+        { id: 'shoes_sneakers', name: 'Spor Ayakkabı' },
+        { id: 'shoes_boots', name: 'Bot' },
+        { id: 'shoes_sandals', name: 'Sandalet' }
+      ],
+      socks: [
+        { id: 'none', name: 'Çorap Yok' },
+        { id: 'socks_ankle', name: 'Kısa Çorap' },
+        { id: 'socks_knee', name: 'Dizaltı Çorap' },
+        { id: 'socks_striped', name: 'Çizgili Çorap' }
+      ],
+      acc: [
+        { id: 'none', name: 'Yok' },
+        { id: 'acc_crown', name: 'Prenses Tacı', slot: 'head' },
+        { id: 'acc_bow', name: 'Büyük Fiyonk', slot: 'head' },
+        { id: 'acc_beret', name: 'Ressam Beresi', slot: 'head' },
+        { id: 'acc_glasses', name: 'Kalp Gözlük', slot: 'glasses' },
+        { id: 'acc_wings', name: 'Peri Kanadı', slot: 'back' },
+        { id: 'acc_bag', name: 'Yıldız Çanta', slot: 'bag' }
+      ],
+      face: [
+        { id: 'expr_happy', name: 'Mutlu Gülüş', type: 'expr' },
+        { id: 'expr_wink', name: 'Göz Kırpma', type: 'expr' },
+        { id: 'expr_sweet', name: 'Tatlı Tebessüm', type: 'expr' },
+        { id: 'expr_sparkle', name: 'Işıltılı Göz', type: 'expr' },
+        { id: 'eye_0', name: 'Kahve Göz', type: 'eye', idx: 0 },
+        { id: 'eye_1', name: 'Mavi Göz', type: 'eye', idx: 1 },
+        { id: 'eye_2', name: 'Yeşil Göz', type: 'eye', idx: 2 },
+        { id: 'eye_3', name: 'Ela Göz', type: 'eye', idx: 3 },
+        { id: 'eye_4', name: 'Menekşe Göz', type: 'eye', idx: 4 }
+      ],
+      bg: [
+        { id: 'bg_room', name: 'Bebek Odası', icon: '🛏️' },
+        { id: 'bg_garden', name: 'Çiçek Bahçesi', icon: '🌷' },
+        { id: 'bg_stage', name: 'Yıldız Podyumu', icon: '🌟' },
+        { id: 'bg_beach', name: 'Güneşli Plaj', icon: '🏖️' },
+        { id: 'bg_night', name: 'Masal Gecesi', icon: '🌙' }
+      ]
+    };
+
+    // --- Oyun Durumu (State) ---
+    const DEFAULT_STATE = {
+      activeTab: 'hair',
+      skinIdx: 0,
+      hairStyle: 'hair_buns',
+      hairColorIdx: 4,
+      eyeColorIdx: 1,
+      expr: 'expr_happy',
+      dress: 'dress_princess',
+      dressColorIdx: 0,
+      top: 'none',
+      topColorIdx: 1,
+      bottom: 'none',
+      bottomColorIdx: 2,
+      shoes: 'shoes_maryjane',
+      shoesColorIdx: 0,
+      socks: 'socks_ankle',
+      socksColorIdx: 6,
+      accHead: 'acc_bow',
+      accGlasses: false,
+      accWings: false,
+      accBag: false,
+      accColorIdx: 4,
+      bg: 'bg_room'
+    };
+
+    let state = { ...DEFAULT_STATE };
+    let savedLooks = [];
+
+    try {
+      const stored = localStorage.getItem('bebek_giydirme_looks_v1');
+      if (stored) savedLooks = JSON.parse(stored);
+    } catch (_) {}
+
+    // --- SVG Çizim Yardımcıları ---
+    function getSkin() { return PALETTES.skin[state.skinIdx] || PALETTES.skin[0]; }
+    function getHair() { return PALETTES.hair[state.hairColorIdx] || PALETTES.hair[0]; }
+    function getEye() { return PALETTES.eye[state.eyeColorIdx] || PALETTES.eye[0]; }
+    function getCol(idx) { return PALETTES.outfit[idx] || PALETTES.outfit[0]; }
+
+    function renderBg(bgId) {
+      if (bgId === 'bg_garden') {
+        return `
+          <defs>
+            <linearGradient id="skyG" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#bae6fd"/><stop offset="100%" stop-color="#fef9c3"/>
+            </linearGradient>
+          </defs>
+          <rect width="320" height="440" fill="url(#skyG)"/>
+          <circle cx="265" cy="58" r="28" fill="#fde047" opacity="0.9"/>
+          <ellipse cx="70" cy="65" rx="34" ry="15" fill="#fff" opacity="0.85"/>
+          <ellipse cx="92" cy="58" rx="22" ry="14" fill="#fff" opacity="0.9"/>
+          <path d="M0 325 Q160 295 320 325 L320 440 L0 440 Z" fill="#86efac"/>
+          <path d="M0 355 Q160 330 320 355 L320 440 L0 440 Z" fill="#4ade80"/>
+          <circle cx="42" cy="365" r="7" fill="#f472b6"/><circle cx="42" cy="365" r="3" fill="#fef08a"/>
+          <circle cx="275" cy="375" r="8" fill="#fb7185"/><circle cx="275" cy="375" r="3.5" fill="#fef08a"/>
+          <circle cx="88" cy="398" r="6" fill="#c084fc"/><circle cx="88" cy="398" r="2.5" fill="#fef08a"/>
+        `;
+      }
+      if (bgId === 'bg_stage') {
+        return `
+          <defs>
+            <linearGradient id="stageG" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#3b0764"/><stop offset="100%" stop-color="#831843"/>
+            </linearGradient>
+          </defs>
+          <rect width="320" height="440" fill="url(#stageG)"/>
+          <polygon points="160,0 40,440 280,440" fill="#fdf4ff" opacity="0.12"/>
+          <ellipse cx="160" cy="396" rx="115" ry="24" fill="#f472b6" opacity="0.35"/>
+          <ellipse cx="160" cy="396" rx="95" ry="16" fill="#fbcfe8" opacity="0.5"/>
+          <text x="36" y="75" font-size="18" opacity="0.7">✨</text>
+          <text x="260" y="95" font-size="20" opacity="0.7">⭐</text>
+          <text x="54" y="210" font-size="14" opacity="0.5">✨</text>
+          <text x="255" y="240" font-size="16" opacity="0.6">✨</text>
+        `;
+      }
+      if (bgId === 'bg_beach') {
+        return `
+          <defs>
+            <linearGradient id="beachSky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#7dd3fc"/><stop offset="100%" stop-color="#e0f2fe"/>
+            </linearGradient>
+          </defs>
+          <rect width="320" height="440" fill="url(#beachSky)"/>
+          <circle cx="255" cy="65" r="26" fill="#facc15"/>
+          <rect x="0" y="275" width="320" height="65" fill="#38bdf8"/>
+          <path d="M0 325 Q80 315 160 325 T320 325 L320 440 L0 440 Z" fill="#fde68a"/>
+          <ellipse cx="160" cy="396" rx="68" ry="12" fill="#f59e0b" opacity="0.25"/>
+        `;
+      }
+      if (bgId === 'bg_night') {
+        return `
+          <defs>
+            <linearGradient id="nightG" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#0f172a"/><stop offset="100%" stop-color="#312e81"/>
+            </linearGradient>
+          </defs>
+          <rect width="320" height="440" fill="url(#nightG)"/>
+          <circle cx="250" cy="70" r="26" fill="#fef08a"/>
+          <circle cx="262" cy="64" r="22" fill="#1e1b4b"/>
+          <circle cx="52" cy="60" r="2.5" fill="#fff"/><circle cx="110" cy="40" r="2" fill="#fef08a"/>
+          <circle cx="195" cy="52" r="2.5" fill="#fff"/><circle cx="78" cy="130" r="2" fill="#fff"/>
+          <circle cx="272" cy="150" r="2.5" fill="#fef08a"/>
+          <path d="M0 360 Q160 335 320 360 L320 440 L0 440 Z" fill="#1e1b4b"/>
+        `;
+      }
+      // Default: bg_room
+      return `
+        <defs>
+          <linearGradient id="roomWall" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#fff1f2"/><stop offset="100%" stop-color="#fce7f3"/>
+          </linearGradient>
+        </defs>
+        <rect width="320" height="440" fill="url(#roomWall)"/>
+        <rect x="0" y="340" width="320" height="100" fill="#fde68a" opacity="0.55"/>
+        <line x1="0" y1="340" x2="320" y2="340" stroke="#fbcfe8" stroke-width="4"/>
+        <ellipse cx="160" cy="396" rx="105" ry="22" fill="#f9a8d4" opacity="0.35"/>
+        <ellipse cx="160" cy="396" rx="85" ry="15" fill="#fbcfe8" opacity="0.65"/>
+        <!-- Pencere -->
+        <rect x="26" y="42" width="58" height="74" rx="8" fill="#e0f2fe" stroke="#fff" stroke-width="4"/>
+        <line x1="55" y1="42" x2="55" y2="116" stroke="#fff" stroke-width="3"/>
+        <line x1="26" y1="79" x2="84" y2="79" stroke="#fff" stroke-width="3"/>
+      `;
+    }
+
+    function renderBody() {
+      const s = getSkin();
+      return `
+        <!-- Zemin Gölgesi -->
+        <ellipse cx="160" cy="396" rx="50" ry="9" fill="#000" opacity="0.12"/>
+        <!-- Sol & Sağ Bacak -->
+        <path d="M132 272 L128 372 Q128 388 142 388 Q152 388 152 374 L154 272 Z" fill="${s.hex}" stroke="${s.shadow}" stroke-width="1.5"/>
+        <path d="M166 272 L168 374 Q168 388 178 388 Q192 388 192 372 L188 272 Z" fill="${s.hex}" stroke="${s.shadow}" stroke-width="1.5"/>
+        <!-- Sol & Sağ Kol -->
+        <path d="M126 182 Q102 212 96 248 Q93 260 103 262 Q112 263 116 250 Q122 222 134 196 Z" fill="${s.hex}" stroke="${s.shadow}" stroke-width="1.5"/>
+        <path d="M194 182 Q218 212 224 248 Q227 260 217 262 Q208 263 204 250 Q198 222 186 196 Z" fill="${s.hex}" stroke="${s.shadow}" stroke-width="1.5"/>
+        <!-- Gövde -->
+        <path d="M126 178 Q160 172 194 178 L196 244 Q198 276 188 282 L132 282 Q122 276 124 244 Z" fill="${s.hex}" stroke="${s.shadow}" stroke-width="1.5"/>
+        <!-- İç Çamaşır (Bebek bezi/atlet altı) -->
+        <path d="M125 252 Q160 262 195 252 L192 278 Q160 292 128 278 Z" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+        <path d="M128 180 Q160 192 192 180 L194 238 Q160 245 126 238 Z" fill="#ffffff" opacity="0.9"/>
+        <!-- Boyun -->
+        <rect x="148" y="158" width="24" height="22" rx="10" fill="${s.hex}"/>
+        <ellipse cx="160" cy="166" rx="12" ry="5" fill="${s.shadow}" opacity="0.45"/>
+        <!-- Kulaklar -->
+        <circle cx="108" cy="122" r="10" fill="${s.hex}" stroke="${s.shadow}" stroke-width="1.5"/>
+        <circle cx="212" cy="122" r="10" fill="${s.hex}" stroke="${s.shadow}" stroke-width="1.5"/>
+        <!-- Kafa -->
+        <ellipse cx="160" cy="118" rx="52" ry="48" fill="${s.hex}" stroke="${s.shadow}" stroke-width="1.5"/>
+      `;
+    }
+
+    function renderFace() {
+      const eye = getEye();
+      const expr = state.expr;
+      let leftEye = `
+        <ellipse cx="138" cy="118" rx="9" ry="10.5" fill="#ffffff"/>
+        <circle cx="139" cy="119" r="6.8" fill="${eye.hex}"/>
+        <circle cx="139" cy="119" r="3.6" fill="#0f172a"/>
+        <circle cx="141.5" cy="115.5" r="2.3" fill="#ffffff"/>
+        <circle cx="136.5" cy="122" r="1.1" fill="#ffffff"/>
+        <path d="M128 114 Q138 106 148 114" fill="none" stroke="#1e293b" stroke-width="2.4" stroke-linecap="round"/>
+      `;
+      let rightEye = `
+        <ellipse cx="182" cy="118" rx="9" ry="10.5" fill="#ffffff"/>
+        <circle cx="181" cy="119" r="6.8" fill="${eye.hex}"/>
+        <circle cx="181" cy="119" r="3.6" fill="#0f172a"/>
+        <circle cx="183.5" cy="115.5" r="2.3" fill="#ffffff"/>
+        <circle cx="178.5" cy="122" r="1.1" fill="#ffffff"/>
+        <path d="M172 114 Q182 106 192 114" fill="none" stroke="#1e293b" stroke-width="2.4" stroke-linecap="round"/>
+      `;
+
+      if (expr === 'expr_wink') {
+        rightEye = `<path d="M172 119 Q182 111 192 119" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>`;
+      } else if (expr === 'expr_sparkle') {
+        leftEye += `<text x="131" y="122" font-size="9">✦</text>`;
+        rightEye += `<text x="174" y="122" font-size="9">✦</text>`;
+      }
+
+      let mouth = `<path d="M150 139 Q160 148 170 139" fill="none" stroke="#be123c" stroke-width="2.6" stroke-linecap="round"/>`;
+      if (expr === 'expr_happy') {
+        mouth = `
+          <path d="M149 138 Q160 151 171 138 Z" fill="#fb7185" stroke="#be123c" stroke-width="1.8" stroke-linejoin="round"/>
+          <path d="M154 144 Q160 148 166 144" fill="#fda4af"/>
+        `;
+      } else if (expr === 'expr_sweet') {
+        mouth = `<path d="M153 141 Q160 145 167 141" fill="none" stroke="#be123c" stroke-width="2.4" stroke-linecap="round"/>`;
+      }
+
+      return `
+        <!-- Kaşlar -->
+        <path d="M129 101 Q138 97 147 101" fill="none" stroke="#475569" stroke-width="2" stroke-linecap="round"/>
+        <path d="M173 101 Q182 97 191 101" fill="none" stroke="#475569" stroke-width="2" stroke-linecap="round"/>
+        ${leftEye}
+        ${rightEye}
+        <!-- Allık -->
+        <ellipse cx="122" cy="131" rx="8.5" ry="4.5" fill="#fb7185" opacity="0.45"/>
+        <ellipse cx="198" cy="131" rx="8.5" ry="4.5" fill="#fb7185" opacity="0.45"/>
+        <!-- Burun -->
+        <path d="M158 128 Q160 131 162 128" fill="none" stroke="#9f5840" stroke-width="1.6" stroke-linecap="round" opacity="0.6"/>
+        ${mouth}
+      `;
+    }
+
+    function renderHairBack(style) {
+      const h = getHair();
+      if (style === 'hair_long') {
+        return `<path d="M102 108 Q94 170 100 225 Q125 235 160 232 Q195 235 220 225 Q226 170 218 108 Q210 62 160 62 Q110 62 102 108 Z" fill="${h.hex}" stroke="${h.shadow}" stroke-width="1.5"/>`;
+      }
+      if (style === 'hair_ponytail') {
+        return `
+          <path d="M196 82 Q245 92 238 168 Q228 192 212 182 Q216 142 195 104 Z" fill="${h.hex}" stroke="${h.shadow}" stroke-width="1.5"/>
+          <circle cx="198" cy="88" r="7" fill="#f472b6"/>
+        `;
+      }
+      if (style === 'hair_buns') {
+        return `
+          <circle cx="114" cy="72" r="22" fill="${h.hex}" stroke="${h.shadow}" stroke-width="1.5"/>
+          <circle cx="206" cy="72" r="22" fill="${h.hex}" stroke="${h.shadow}" stroke-width="1.5"/>
+        `;
+      }
+      if (style === 'hair_braids') {
+        return `
+          <g fill="${h.hex}" stroke="${h.shadow}" stroke-width="1.3">
+            <circle cx="110" cy="148" r="11"/><circle cx="108" cy="166" r="10"/><circle cx="107" cy="183" r="9"/><circle cx="106" cy="198" r="7"/>
+            <circle cx="210" cy="148" r="11"/><circle cx="212" cy="166" r="10"/><circle cx="213" cy="183" r="9"/><circle cx="214" cy="198" r="7"/>
+          </g>
+        `;
+      }
+      if (style === 'hair_curly') {
+        return `
+          <g fill="${h.hex}" stroke="${h.shadow}" stroke-width="1.2">
+            <circle cx="102" cy="128" r="18"/><circle cx="104" cy="152" r="16"/>
+            <circle cx="218" cy="128" r="18"/><circle cx="216" cy="152" r="16"/>
+            <circle cx="114" cy="82" r="20"/><circle cx="206" cy="82" r="20"/>
+          </g>
+        `;
+      }
+      return '';
+    }
+
+    function renderHairFront(style) {
+      const h = getHair();
+      const baseCap = `
+        <path d="M106 116 Q106 64 160 64 Q214 64 214 116 Q204 92 184 88 Q160 96 136 88 Q116 92 106 116 Z" fill="${h.hex}" stroke="${h.shadow}" stroke-width="1.5"/>
+      `;
+      if (style === 'hair_bob') {
+        return `
+          <path d="M102 128 Q102 64 160 64 Q218 64 218 128 Q216 154 202 158 Q204 112 192 92 Q160 100 128 92 Q116 112 118 158 Q104 154 102 128 Z" fill="${h.hex}" stroke="${h.shadow}" stroke-width="1.5"/>
+          <path d="M122 88 Q160 104 198 88" fill="none" stroke="${h.shadow}" stroke-width="1.5" opacity="0.4"/>
+        `;
+      }
+      if (style === 'hair_curly') {
+        return `
+          <g fill="${h.hex}" stroke="${h.shadow}" stroke-width="1.2">
+            <circle cx="132" cy="74" r="16"/><circle cx="160" cy="68" r="18"/><circle cx="188" cy="74" r="16"/>
+            <circle cx="114" cy="94" r="14"/><circle cx="206" cy="94" r="14"/>
+          </g>
+        `;
+      }
+      // Tatlı kahkül
+      return baseCap + `<path d="M128 84 Q146 98 160 86 Q174 98 192 84" fill="${h.hex}" stroke="${h.shadow}" stroke-width="1.2"/>`;
+    }
+
+    function renderSocks(id) {
+      if (id === 'none') return '';
+      const c = getCol(state.socksColorIdx);
+      if (id === 'socks_ankle') {
+        return `
+          <path d="M128 352 L152 352 L152 376 Q152 388 140 388 Q128 388 128 372 Z" fill="${c.hex}" stroke="${c.dark}" stroke-width="1.3"/>
+          <path d="M168 352 L192 352 L192 372 Q192 388 180 388 Q168 388 168 376 Z" fill="${c.hex}" stroke="${c.dark}" stroke-width="1.3"/>
+        `;
+      }
+      if (id === 'socks_knee') {
+        return `
+          <path d="M129 318 L153 318 L152 376 Q152 388 140 388 Q128 388 128 372 Z" fill="${c.hex}" stroke="${c.dark}" stroke-width="1.3"/>
+          <path d="M167 318 L191 318 L192 372 Q192 388 180 388 Q168 388 168 376 Z" fill="${c.hex}" stroke="${c.dark}" stroke-width="1.3"/>
+          <rect x="129" y="318" width="24" height="5" rx="2" fill="#fff" opacity="0.7"/>
+          <rect x="167" y="318" width="24" height="5" rx="2" fill="#fff" opacity="0.7"/>
+        `;
+      }
+      if (id === 'socks_striped') {
+        return `
+          <path d="M129 322 L153 322 L152 376 Q152 388 140 388 Q128 388 128 372 Z" fill="${c.hex}" stroke="${c.dark}" stroke-width="1.3"/>
+          <path d="M167 322 L191 322 L192 372 Q192 388 180 388 Q168 388 168 376 Z" fill="${c.hex}" stroke="${c.dark}" stroke-width="1.3"/>
+          <g stroke="#ffffff" stroke-width="3" opacity="0.85">
+            <line x1="129" y1="332" x2="153" y2="332"/><line x1="129" y1="344" x2="153" y2="344"/>
+            <line x1="167" y1="332" x2="191" y2="332"/><line x1="167" y1="344" x2="191" y2="344"/>
+          </g>
+        `;
+      }
+      return '';
+    }
+
+    function renderBottom(id) {
+      if (id === 'none') return '';
+      const c = getCol(state.bottomColorIdx);
+      if (id === 'bottom_skirt') {
+        return `
+          <path d="M125 244 L195 244 L214 294 Q160 306 106 294 Z" fill="${c.hex}" stroke="${c.dark}" stroke-width="1.6"/>
+          <rect x="125" y="242" width="70" height="8" rx="3" fill="${c.dark}"/>
+          <line x1="145" y1="250" x2="136" y2="296" stroke="${c.dark}" stroke-width="1.2" opacity="0.45"/>
+          <line x1="160" y1="250" x2="160" y2="299" stroke="${c.dark}" stroke-width="1.2" opacity="0.45"/>
+          <line x1="175" y1="250" x2="184" y2="296" stroke="${c.dark}" stroke-width="1.2" opacity="0.45"/>
+        `;
+      }
+      if (id === 'bottom_tutu') {
+        return `
+          <path d="M125 244 Q160 250 195 244 L222 288 Q200 298 180 288 Q160 300 140 288 Q120 298 98 288 Z" fill="${c.light}" stroke="${c.hex}" stroke-width="1.6"/>
+          <rect x="124" y="242" width="72" height="8" rx="4" fill="${c.hex}"/>
+        `;
+      }
+      if (id === 'bottom_jeans') {
+        return `
+          <path d="M125 244 L195 244 L194 358 L167 358 L160 286 L153 358 L126 358 Z" fill="${c.hex}" stroke="${c.dark}" stroke-width="1.6"/>
+          <rect x="125" y="242" width="70" height="8" rx="2" fill="${c.dark}"/>
+          <circle cx="160" cy="246" r="2" fill="#fde047"/>
+        `;
+      }
+      if (id === 'bottom_shorts') {
+        return `
+          <path d="M125 244 L195 244 L198 296 L166 296 L160 278 L154 296 L122 296 Z" fill="${c.hex}" stroke="${c.dark}" stroke-width="1.6"/>
+          <rect x="125" y="242" width="70" height="8" rx="2" fill="${c.dark}"/>
+        `;
+      }
+      return '';
+    }
+
+    function renderTop(id) {
+      if (id === 'none') return '';
+      const c = getCol(state.topColorIdx);
+      if (id === 'top_tshirt') {
+        return `
+          <path d="M124 176 L104 202 L118 214 L128 202 L125 248 L195 248 L192 202 L202 214 L216 202 L196 176 Q160 188 124 176 Z" fill="${c.hex}" stroke="${c.dark}" stroke-width="1.6"/>
+          <path d="M160 208 C155 201 146 204 148 213 C150 220 160 226 160 226 C160 226 170 220 172 213 C174 204 165 201 160 208 Z" fill="#ffffff" opacity="0.9"/>
+        `;
+      }
+      if (id === 'top_hoodie') {
+        return `
+          <path d="M122 176 L98 228 L112 234 L126 202 L123 250 L197 250 L194 202 L208 234 L222 228 L198 176 Q160 190 122 176 Z" fill="${c.hex}" stroke="${c.dark}" stroke-width="1.6"/>
+          <rect x="140" y="218" width="40" height="22" rx="8" fill="${c.dark}" opacity="0.25"/>
+          <line x1="152" y1="184" x2="152" y2="204" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+          <line x1="168" y1="184" x2="168" y2="204" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+        `;
+      }
+      if (id === 'top_sweater') {
+        return `
+          <path d="M122 176 L98 236 L114 240 L126 204 L124 248 L196 248 L194 204 L206 240 L222 236 L198 176 Q160 186 122 176 Z" fill="${c.hex}" stroke="${c.dark}" stroke-width="1.6"/>
+          <rect x="124" y="240" width="72" height="8" rx="3" fill="${c.dark}" opacity="0.35"/>
+          <circle cx="160" cy="212" r="10" fill="${c.light}" opacity="0.8"/>
+        `;
+      }
+      if (id === 'top_blouse') {
+        return `
+          <path d="M124 176 L102 198 Q110 210 124 202 L125 248 L195 248 L196 202 Q210 210 218 198 L196 176 Z" fill="${c.hex}" stroke="${c.dark}" stroke-width="1.5"/>
+          <path d="M138 176 Q148 192 160 182 Q172 192 182 176" fill="${c.light}" stroke="${c.dark}" stroke-width="1.2"/>
+        `;
+      }
+      return '';
+    }
+
+    function renderDress(id) {
+      if (id === 'none') return '';
+      const c = getCol(state.dressColorIdx);
+      if (id === 'dress_princess') {
+        return `
+          <path d="M126 178 Q112 194 114 206 L128 202 L128 242 L102 316 Q160 334 218 316 L192 242 L192 202 L206 206 Q208 194 194 178 Q160 188 126 178 Z" fill="${c.hex}" stroke="${c.dark}" stroke-width="1.6"/>
+          <path d="M128 240 Q160 250 192 240 L212 310 Q160 326 108 310 Z" fill="${c.light}" opacity="0.45"/>
+          <rect x="127" y="236" width="66" height="8" rx="4" fill="${c.dark}"/>
+          <circle cx="160" cy="240" r="5" fill="#fff"/>
+        `;
+      }
+      if (id === 'dress_overalls') {
+        return `
+          <path d="M126 178 L108 202 L120 210 L128 200 L128 240 L192 240 L192 200 L200 210 L212 202 L194 178 Z" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.4"/>
+          <path d="M132 182 L140 182 L140 218 L180 218 L180 182 L188 182 L192 244 L208 302 Q160 314 112 302 L128 244 Z" fill="${c.hex}" stroke="${c.dark}" stroke-width="1.6"/>
+          <rect x="146" y="230" width="28" height="20" rx="5" fill="${c.light}" stroke="${c.dark}" stroke-width="1.2"/>
+        `;
+      }
+      if (id === 'dress_collar') {
+        return `
+          <path d="M124 176 L102 208 L118 214 L128 200 L114 306 Q160 320 206 306 L192 200 L202 214 L218 208 L196 176 Z" fill="${c.hex}" stroke="${c.dark}" stroke-width="1.6"/>
+          <path d="M142 176 L156 194 L160 182 L164 194 L178 176 Z" fill="#ffffff" stroke="${c.dark}" stroke-width="1.2"/>
+        `;
+      }
+      if (id === 'dress_star') {
+        return `
+          <path d="M128 178 L124 242 L106 312 Q160 326 214 312 L196 242 L192 178 Q160 190 128 178 Z" fill="${c.hex}" stroke="${c.dark}" stroke-width="1.6"/>
+          <text x="148" y="230" font-size="22">⭐</text>
+          <text x="132" y="285" font-size="14">✨</text>
+          <text x="176" y="290" font-size="14">✨</text>
+        `;
+      }
+      return '';
+    }
+
+    function renderShoes(id) {
+      if (id === 'none') return '';
+      const c = getCol(state.shoesColorIdx);
+      if (id === 'shoes_maryjane') {
+        return `
+          <path d="M126 372 Q140 378 153 372 L154 385 Q140 393 125 385 Z" fill="${c.hex}" stroke="${c.dark}" stroke-width="1.5"/>
+          <path d="M167 372 Q180 378 194 372 L195 385 Q180 393 166 385 Z" fill="${c.hex}" stroke="${c.dark}" stroke-width="1.5"/>
+          <line x1="128" y1="373" x2="152" y2="373" stroke="${c.dark}" stroke-width="2.5"/>
+          <line x1="168" y1="373" x2="192" y2="373" stroke="${c.dark}" stroke-width="2.5"/>
+        `;
+      }
+      if (id === 'shoes_sneakers') {
+        return `
+          <rect x="124" y="366" width="31" height="22" rx="8" fill="${c.hex}" stroke="${c.dark}" stroke-width="1.5"/>
+          <rect x="165" y="366" width="31" height="22" rx="8" fill="${c.hex}" stroke="${c.dark}" stroke-width="1.5"/>
+          <rect x="124" y="382" width="31" height="6" rx="3" fill="#ffffff"/>
+          <rect x="165" y="382" width="31" height="6" rx="3" fill="#ffffff"/>
+        `;
+      }
+      if (id === 'shoes_boots') {
+        return `
+          <path d="M126 336 L154 336 L155 386 Q140 392 125 386 Z" fill="${c.hex}" stroke="${c.dark}" stroke-width="1.5"/>
+          <path d="M166 336 L194 336 L195 386 Q180 392 165 386 Z" fill="${c.hex}" stroke="${c.dark}" stroke-width="1.5"/>
+          <rect x="126" y="336" width="28" height="7" rx="3" fill="${c.light}"/>
+          <rect x="166" y="336" width="28" height="7" rx="3" fill="${c.light}"/>
+        `;
+      }
+      if (id === 'shoes_sandals') {
+        return `
+          <rect x="125" y="380" width="30" height="8" rx="4" fill="${c.dark}"/>
+          <rect x="165" y="380" width="30" height="8" rx="4" fill="${c.dark}"/>
+          <path d="M128 380 Q140 370 152 380" fill="none" stroke="${c.hex}" stroke-width="4" stroke-linecap="round"/>
+          <path d="M168 380 Q180 370 192 380" fill="none" stroke="${c.hex}" stroke-width="4" stroke-linecap="round"/>
+        `;
+      }
+      return '';
+    }
+
+    function renderBackAcc() {
+      if (!state.accWings) return '';
+      const c = getCol(state.accColorIdx);
+      return `
+        <g opacity="0.88">
+          <path d="M135 200 Q72 155 68 205 Q65 245 128 232 Z" fill="${c.light}" stroke="${c.hex}" stroke-width="2"/>
+          <path d="M185 200 Q248 155 252 205 Q255 245 192 232 Z" fill="${c.light}" stroke="${c.hex}" stroke-width="2"/>
+          <path d="M132 230 Q86 242 94 274 Q104 290 132 254 Z" fill="${c.light}" stroke="${c.hex}" stroke-width="1.8"/>
+          <path d="M188 230 Q234 242 226 274 Q216 290 188 254 Z" fill="${c.light}" stroke="${c.hex}" stroke-width="1.8"/>
+        </g>
+      `;
+    }
+
+    function renderFrontAcc() {
+      const c = getCol(state.accColorIdx);
+      let out = '';
+
+      if (state.accHead === 'acc_crown') {
+        out += `
+          <path d="M136 72 L142 48 L153 60 L160 44 L167 60 L178 48 L184 72 Z" fill="#fbbf24" stroke="#d97706" stroke-width="1.8" stroke-linejoin="round"/>
+          <circle cx="160" cy="61" r="3.5" fill="#ec4899"/>
+          <circle cx="145" cy="63" r="2.5" fill="#60a5fa"/>
+          <circle cx="175" cy="63" r="2.5" fill="#60a5fa"/>
+        `;
+      } else if (state.accHead === 'acc_bow') {
+        out += `
+          <g transform="translate(188, 72) rotate(18)">
+            <path d="M0 0 L-18 -11 L-18 11 Z" fill="${c.hex}" stroke="${c.dark}" stroke-width="1.4"/>
+            <path d="M0 0 L18 -11 L18 11 Z" fill="${c.hex}" stroke="${c.dark}" stroke-width="1.4"/>
+            <circle cx="0" cy="0" r="5" fill="${c.dark}"/>
+          </g>
+        `;
+      } else if (state.accHead === 'acc_beret') {
+        out += `
+          <ellipse cx="154" cy="67" rx="44" ry="18" fill="${c.hex}" stroke="${c.dark}" stroke-width="1.8" transform="rotate(-10 154 67)"/>
+          <path d="M150 48 L153 41" stroke="${c.dark}" stroke-width="3" stroke-linecap="round"/>
+        `;
+      }
+
+      if (state.accGlasses) {
+        out += `
+          <g stroke="#db2777" stroke-width="2.6" fill="#fbcfe8" fill-opacity="0.32">
+            <circle cx="138" cy="118" r="14"/>
+            <circle cx="182" cy="118" r="14"/>
+            <line x1="152" y1="118" x2="168" y2="118"/>
+          </g>
+        `;
+      }
+
+      if (state.accBag) {
+        out += `
+          <g>
+            <path d="M214 252 Q216 268 228 268" fill="none" stroke="${c.dark}" stroke-width="2.4"/>
+            <rect x="208" y="264" width="30" height="26" rx="6" fill="${c.hex}" stroke="${c.dark}" stroke-width="1.6"/>
+            <text x="216" y="282" font-size="12">⭐</text>
+          </g>
+        `;
+      }
+
+      return out;
+    }
+
+    function getStyleTitle() {
+      if (state.accWings && state.accHead === 'acc_crown') return '🧚 Masal Perisi';
+      if (state.accHead === 'acc_crown' && state.dress === 'dress_princess') return '👑 Küçük Prenses';
+      if (state.dress === 'dress_overalls') return '🌼 Neşeli Bahar';
+      if (state.top === 'top_hoodie' || state.shoes === 'shoes_sneakers') return '⚡ Sokak Tarzı';
+      if (state.bg === 'bg_stage') return '🌟 Podyum Yıldızı';
+      return '🌸 Tatlı Günlük';
+    }
+
+    // --- Ana Render ---
+    function renderDoll(animate = true) {
+      document.getElementById('layer-bg').innerHTML = renderBg(state.bg);
+      document.getElementById('layer-back-acc').innerHTML = renderBackAcc();
+      document.getElementById('layer-hair-back').innerHTML = renderHairBack(state.hairStyle);
+      document.getElementById('layer-body').innerHTML = renderBody();
+      document.getElementById('layer-face').innerHTML = renderFace();
+      document.getElementById('layer-socks').innerHTML = renderSocks(state.socks);
+      document.getElementById('layer-bottom').innerHTML = state.dress === 'none' ? renderBottom(state.bottom) : '';
+      document.getElementById('layer-top').innerHTML = state.dress === 'none' ? renderTop(state.top) : '';
+      document.getElementById('layer-dress').innerHTML = renderDress(state.dress);
+      document.getElementById('layer-shoes').innerHTML = renderShoes(state.shoes);
+      document.getElementById('layer-hair-front').innerHTML = renderHairFront(state.hairStyle);
+      document.getElementById('layer-front-acc').innerHTML = renderFrontAcc();
+      document.getElementById('style-badge').textContent = getStyleTitle();
+
+      if (animate) {
+        const svg = document.getElementById('doll-svg');
+        svg.classList.remove('doll-pop');
+        void svg.offsetWidth;
+        svg.classList.add('doll-pop');
+      }
+    }
+
+    // --- Sekmeler & Gardırop Arayüzü ---
+    function renderTabs() {
+      const container = document.getElementById('category-tabs');
+      container.innerHTML = CATEGORIES.map(cat => {
+        const active = state.activeTab === cat.id;
+        return `
+          <button
+            type="button"
+            data-tab="${cat.id}"
+            class="shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
+              active
+                ? 'bg-gradient-to-r from-pink-500 to-purple-500 text-white shadow-sm'
+                : 'bg-pink-50/70 hover:bg-pink-100 text-slate-600'
+            }"
+          >
+            <span>${cat.icon}</span>
+            <span>${cat.label}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function getActiveColorState() {
+      switch (state.activeTab) {
+        case 'hair': return { palette: PALETTES.hair, idx: state.hairColorIdx, key: 'hairColorIdx', label: 'Saç Rengi:' };
+        case 'dress': return { palette: PALETTES.outfit, idx: state.dressColorIdx, key: 'dressColorIdx', label: 'Elbise Rengi:' };
+        case 'top': return { palette: PALETTES.outfit, idx: state.topColorIdx, key: 'topColorIdx', label: 'Üst Rengi:' };
+        case 'bottom': return { palette: PALETTES.outfit, idx: state.bottomColorIdx, key: 'bottomColorIdx', label: 'Alt Rengi:' };
+        case 'shoes': return { palette: PALETTES.outfit, idx: state.shoesColorIdx, key: 'shoesColorIdx', label: 'Ayakkabı Rengi:' };
+        case 'socks': return { palette: PALETTES.outfit, idx: state.socksColorIdx, key: 'socksColorIdx', label: 'Çorap Rengi:' };
+        case 'acc': return { palette: PALETTES.outfit, idx: state.accColorIdx, key: 'accColorIdx', label: 'Aksesuar Rengi:' };
+        case 'face': return { palette: PALETTES.skin, idx: state.skinIdx, key: 'skinIdx', label: 'Ten Rengi:' };
+        default: return null;
+      }
+    }
+
+    function renderColorBar() {
+      const bar = document.getElementById('color-bar');
+      const info = getActiveColorState();
+      if (!info) {
+        bar.classList.add('hidden');
+        return;
+      }
+      bar.classList.remove('hidden');
+      document.getElementById('color-bar-label').textContent = info.label;
+      const swatches = document.getElementById('color-swatches');
+      swatches.innerHTML = info.palette.map((c, i) => `
+        <button
+          type="button"
+          data-color-key="${info.key}"
+          data-color-idx="${i}"
+          title="${c.name}"
+          class="w-7 h-7 rounded-full border-2 transition transform hover:scale-110 ${
+            info.idx === i ? 'border-slate-900 scale-110 ring-2 ring-pink-300' : 'border-white shadow-sm'
+          }"
+          style="background:${c.hex}"
+        ></button>
+      `).join('');
+    }
+
+    function isItemSelected(tab, item) {
+      if (tab === 'hair') return state.hairStyle === item.id;
+      if (tab === 'dress') return state.dress === item.id;
+      if (tab === 'top') return state.top === item.id;
+      if (tab === 'bottom') return state.bottom === item.id;
+      if (tab === 'shoes') return state.shoes === item.id;
+      if (tab === 'socks') return state.socks === item.id;
+      if (tab === 'bg') return state.bg === item.id;
+      if (tab === 'face') {
+        if (item.type === 'expr') return state.expr === item.id;
+        if (item.type === 'eye') return state.eyeColorIdx === item.idx;
+      }
+      if (tab === 'acc') {
+        if (item.id === 'none') return state.accHead === 'none' && !state.accGlasses && !state.accWings && !state.accBag;
+        if (item.slot === 'head') return state.accHead === item.id;
+        if (item.slot === 'glasses') return state.accGlasses;
+        if (item.slot === 'back') return state.accWings;
+        if (item.slot === 'bag') return state.accBag;
+      }
+      return false;
+    }
+
+    function renderItemThumbnail(tab, item) {
+      if (item.id === 'none') return `<div class="text-2xl">🚫</div>`;
+      if (tab === 'bg') return `<div class="text-3xl">${item.icon}</div>`;
+      if (tab === 'face') {
+        if (item.type === 'eye') {
+          const hex = PALETTES.eye[item.idx].hex;
+          return `<div class="w-8 h-8 rounded-full border-4 border-white shadow" style="background:${hex}"></div>`;
+        }
+        const emojiMap = { expr_happy: '😄', expr_wink: '😉', expr_sweet: '😊', expr_sparkle: '🤩' };
+        return `<div class="text-2xl">${emojiMap[item.id] || '😊'}</div>`;
+      }
+      const emojiIcons = {
+        hair_ponytail: '👱‍♀️', hair_buns: '👧', hair_long: '👩', hair_bob: '👩‍🦰', hair_braids: '🥨', hair_curly: '👩‍🦱',
+        dress_princess: '👗', dress_overalls: '🩱', dress_collar: '👘', dress_star: '✨',
+        top_tshirt: '👕', top_hoodie: '🧥', top_sweater: '🧶', top_blouse: '👚',
+        bottom_skirt: '🩰', bottom_jeans: '👖', bottom_shorts: '🩳', bottom_tutu: '🎀',
+        shoes_maryjane: '🥿', shoes_sneakers: '👟', shoes_boots: '🥾', shoes_sandals: '👡',
+        socks_ankle: '🧦', socks_knee: '🧦', socks_striped: '🧦',
+        acc_crown: '👑', acc_bow: '🎀', acc_beret: '🎨', acc_glasses: '🕶️', acc_wings: '🧚', acc_bag: '👜'
+      };
+      return `<div class="text-2xl">${emojiIcons[item.id] || '✨'}</div>`;
+    }
+
+    function renderItemsGrid() {
+      const grid = document.getElementById('items-grid');
+      const list = ITEMS[state.activeTab] || [];
+      grid.innerHTML = list.map(item => {
+        const selected = isItemSelected(state.activeTab, item);
+        return `
+          <button
+            type="button"
+            data-item-id="${item.id}"
+            class="flex flex-col items-center justify-center gap-1.5 p-3 rounded-2xl border-2 transition cursor-pointer active:scale-95 ${
+              selected
+                ? 'border-pink-500 bg-pink-50/90 shadow-sm'
+                : 'border-slate-100 bg-slate-50/60 hover:bg-pink-50/40 hover:border-pink-200'
+            }"
+          >
+            <div class="h-10 flex items-center justify-center">
+              ${renderItemThumbnail(state.activeTab, item)}
+            </div>
+            <span class="text-xs font-semibold text-slate-700 text-center leading-tight">${item.name}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectItem(itemId) {
+      const tab = state.activeTab;
+      SoundFX.pop();
+
+      if (tab === 'hair') state.hairStyle = itemId;
+      else if (tab === 'dress') {
+        state.dress = itemId;
+      } else if (tab === 'top') {
+        state.top = itemId;
+        if (itemId !== 'none') state.dress = 'none';
+      } else if (tab === 'bottom') {
+        state.bottom = itemId;
+        if (itemId !== 'none') state.dress = 'none';
+      } else if (tab === 'shoes') state.shoes = itemId;
+      else if (tab === 'socks') state.socks = itemId;
+      else if (tab === 'bg') state.bg = itemId;
+      else if (tab === 'face') {
+        const found = ITEMS.face.find(x => x.id === itemId);
+        if (found) {
+          if (found.type === 'expr') state.expr = itemId;
+          else if (found.type === 'eye') state.eyeColorIdx = found.idx;
+        }
+      } else if (tab === 'acc') {
+        const found = ITEMS.acc.find(x => x.id === itemId);
+        if (itemId === 'none') {
+          state.accHead = 'none';
+          state.accGlasses = false;
+          state.accWings = false;
+          state.accBag = false;
+        } else if (found) {
+          if (found.slot === 'head') state.accHead = state.accHead === itemId ? 'none' : itemId;
+          if (found.slot === 'glasses') state.accGlasses = !state.accGlasses;
+          if (found.slot === 'back') state.accWings = !state.accWings;
+          if (found.slot === 'bag') state.accBag = !state.accBag;
+        }
+      }
+
+      renderDoll(true);
+      renderItemsGrid();
+    }
+
+    // --- Kaydedilen Kombinler ---
+    function renderSavedLooks() {
+      const container = document.getElementById('saved-looks-list');
+      document.getElementById('saved-count').textContent = savedLooks.length;
+      if (savedLooks.length === 0) {
+        container.innerHTML = `<p class="text-xs text-slate-400 italic px-1">Henüz kombin kaydetmedin. "Kombini Kaydet" butonuna bas!</p>`;
+        return;
+      }
+      container.innerHTML = savedLooks.map((look, idx) => `
+        <div class="shrink-0 flex items-center gap-1.5 bg-pink-50 border border-pink-200 rounded-xl px-2.5 py-1.5">
+          <button type="button" data-load-look="${idx}" class="text-xs font-bold text-pink-700 hover:underline">
+            ${look.title}
+          </button>
+          <button type="button" data-del-look="${idx}" class="text-slate-400 hover:text-rose-500 text-xs font-bold px-1" title="Sil">✕</button>
+        </div>
+      `).join('');
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      toast.classList.remove('opacity-0', 'translate-y-3');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-3');
+        toast.classList.remove('opacity-100', 'translate-y-0');
+      }, 2200);
+    }
+
+    function randomizeLook() {
+      const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+      const randIdx = arr => Math.floor(Math.random() * arr.length);
+
+      state.skinIdx = randIdx(PALETTES.skin);
+      state.hairStyle = pick(ITEMS.hair).id;
+      state.hairColorIdx = randIdx(PALETTES.hair);
+      state.eyeColorIdx = randIdx(PALETTES.eye);
+      state.expr = pick(ITEMS.face.filter(f => f.type === 'expr')).id;
+
+      const useDress = Math.random() > 0.45;
+      if (useDress) {
+        state.dress = pick(ITEMS.dress.filter(d => d.id !== 'none')).id;
+        state.dressColorIdx = randIdx(PALETTES.outfit);
+      } else {
+        state.dress = 'none';
+        state.top = pick(ITEMS.top.filter(t => t.id !== 'none')).id;
+        state.topColorIdx = randIdx(PALETTES.outfit);
+        state.bottom = pick(ITEMS.bottom.filter(b => b.id !== 'none')).id;
+        state.bottomColorIdx = randIdx(PALETTES.outfit);
+      }
+
+      state.shoes = pick(ITEMS.shoes.filter(s => s.id !== 'none')).id;
+      state.shoesColorIdx = randIdx(PALETTES.outfit);
+      state.socks = pick(ITEMS.socks).id;
+      state.socksColorIdx = randIdx(PALETTES.outfit);
+      state.accHead = pick(['none', 'acc_crown', 'acc_bow', 'acc_beret']);
+      state.accGlasses = Math.random() > 0.72;
+      state.accWings = Math.random() > 0.72;
+      state.accBag = Math.random() > 0.65;
+      state.accColorIdx = randIdx(PALETTES.outfit);
+      state.bg = pick(ITEMS.bg).id;
+
+      SoundFX.sparkle();
+      renderDoll(true);
+      renderColorBar();
+      renderItemsGrid();
+    }
+
+    function downloadPng() {
+      const svg = document.getElementById('doll-svg');
+      const serializer = new XMLSerializer();
+      const svgStr = serializer.serializeToString(svg);
+      const blob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = 640;
+        canvas.height = 880;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        URL.revokeObjectURL(url);
+        const pngUrl = canvas.toDataURL('image/png');
+        const a = document.createElement('a');
+        a.href = pngUrl;
+        a.download = 'bebek-kombinim.png';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        SoundFX.camera();
+        showToast('📸 Kombinin PNG olarak indirildi!');
+      };
+      img.src = url;
+    }
+
+    // --- Olay Dinleyicileri ---
+    document.getElementById('category-tabs').addEventListener('click', e => {
+      const btn = e.target.closest('[data-tab]');
+      if (!btn) return;
+      state.activeTab = btn.dataset.tab;
+      SoundFX.pop();
+      renderTabs();
+      renderColorBar();
+      renderItemsGrid();
+    });
+
+    document.getElementById('color-swatches').addEventListener('click', e => {
+      const btn = e.target.closest('[data-color-key]');
+      if (!btn) return;
+      state[btn.dataset.colorKey] = Number(btn.dataset.colorIdx);
+      SoundFX.pop();
+      renderColorBar();
+      renderDoll(false);
+    });
+
+    document.getElementById('items-grid').addEventListener('click', e => {
+      const btn = e.target.closest('[data-item-id]');
+      if (!btn) return;
+      selectItem(btn.dataset.itemId);
+    });
+
+    document.getElementById('btn-random').addEventListener('click', randomizeLook);
+
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      const currentTab = state.activeTab;
+      state = { ...DEFAULT_STATE, activeTab: currentTab };
+      SoundFX.reset();
+      renderDoll(true);
+      renderColorBar();
+      renderItemsGrid();
+      showToast('🔄 Kombin sıfırlandı!');
+    });
+
+    document.getElementById('btn-sound').addEventListener('click', () => {
+      const muted = SoundFX.toggleMute();
+      document.getElementById('sound-icon').textContent = muted ? '🔇' : '🔊';
+      document.getElementById('sound-label').textContent = muted ? 'Ses Kapalı' : 'Ses Açık';
+      if (!muted) SoundFX.pop();
+    });
+
+    document.getElementById('btn-save-look').addEventListener('click', () => {
+      SoundFX.camera();
+      const title = `${getStyleTitle()} #${savedLooks.length + 1}`;
+      savedLooks.unshift({ title, data: { ...state } });
+      if (savedLooks.length > 10) savedLooks.pop();
+      try {
+        localStorage.setItem('bebek_giydirme_looks_v1', JSON.stringify(savedLooks));
+      } catch (_) {}
+      renderSavedLooks();
+      if (typeof confetti === 'function') {
+        confetti({ particleCount: 55, spread: 60, origin: { y: 0.7 } });
+      }
+      showToast('💖 Kombin dolabına kaydedildi!');
+    });
+
+    document.getElementById('saved-looks-list').addEventListener('click', e => {
+      const loadBtn = e.target.closest('[data-load-look]');
+      if (loadBtn) {
+        const idx = Number(loadBtn.dataset.loadLook);
+        if (savedLooks[idx]) {
+          const currentTab = state.activeTab;
+          state = { ...savedLooks[idx].data, activeTab: currentTab };
+          SoundFX.sparkle();
+          renderDoll(true);
+          renderColorBar();
+          renderItemsGrid();
+          showToast(`✨ ${savedLooks[idx].title} yüklendi!`);
+        }
+        return;
+      }
+      const delBtn = e.target.closest('[data-del-look]');
+      if (delBtn) {
+        const idx = Number(delBtn.dataset.delLook);
+        savedLooks.splice(idx, 1);
+        try {
+          localStorage.setItem('bebek_giydirme_looks_v1', JSON.stringify(savedLooks));
+        } catch (_) {}
+        SoundFX.reset();
+        renderSavedLooks();
+      }
+    });
+
+    document.getElementById('btn-download').addEventListener('click', downloadPng);
+
+    // Başlangıç Render
+    window.addEventListener('DOMContentLoaded', () => {
+      renderTabs();
+      renderColorBar();
+      renderItemsGrid();
+      renderDoll(false);
+      renderSavedLooks();
+    });
+  </script>
+</body>
+</html>
